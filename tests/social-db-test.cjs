@@ -3,6 +3,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  const db=new PGlite();
  await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
  await db.exec(fs.readFileSync('supabase/social.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/friend_id.sql','utf8'));
  const users=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc'];
  for(const id of users)await db.query('insert into auth.users(id) values($1)',[id]);
  await db.exec('set role authenticated');
@@ -11,6 +12,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await who(users[0]);await rpc("select social_save_profile('alice','Alice','')");
  await who(users[1]);await rpc("select social_save_profile('bob','Bob','')");
  await who(users[2]);await rpc("select social_save_profile('carol','Carol','')");
+ const profiles=(await rpc('select username,friend_id from social_profiles')).rows; assert.equal(new Set(profiles.map(p=>p.friend_id)).size,3); assert(profiles.every(p=>/^[0-9]{12}$/.test(p.friend_id))); const aliceId=profiles.find(p=>p.username==='alice').friend_id; await who(users[0]); await rpc("select social_save_profile('alice','Alice Updated','')"); assert.equal((await rpc("select friend_id from social_profiles where username='alice'")).rows[0].friend_id,aliceId);
  await who(users[0]);await rpc('select social_request_friend($1)',[users[1]]);
  await who(users[1]);await rpc('select social_accept_friend($1)',[users[0]]);
  await who(users[0]);const m=(await rpc("select social_send_message($1,'hello') as id",[users[1]])).rows[0].id;
