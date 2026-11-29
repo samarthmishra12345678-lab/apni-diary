@@ -105,6 +105,20 @@ $('logout-button').onclick=logout;$('unlock-logout').onclick=logout;$('mobile-si
 // Friends and direct messages: content is not end-to-end encrypted. The diary vault stays separate.
 const social={profile:null,peer:null,game:null,timer:null,mode:'home',messages:[],mediaOnly:false,mediaUrls:new Map()};
 const socialError=message=>error('social-error',message||'');
+// Request alerts are polled only while the unlocked app is open; no background push.
+const requestAlerts={user:null,seen:null,busy:false};
+async function refreshRequestAlerts(){
+ const user=state.user?.id;if(!user||!state.key){requestAlerts.user=null;requestAlerts.seen=null;for(const id of ['social-open','social-open-mobile','mobile-chats'])$(id)?.querySelector('.request-count')?.remove();return}
+ if(requestAlerts.busy)return;requestAlerts.busy=true;
+ try{const {data,error:err}=await supabase.from('social_requests').select('sender').eq('receiver',user);if(err)throw err;if(state.user?.id!==user||!state.key)return;
+ const ids=new Set((data||[]).map(r=>r.sender)),fresh=requestAlerts.user===user&&requestAlerts.seen!==null?[...ids].filter(id=>!requestAlerts.seen.has(id)):[];requestAlerts.user=user;requestAlerts.seen=ids;
+ for(const id of ['social-open','social-open-mobile','mobile-chats']){const el=$(id);if(!el)continue;let badge=el.querySelector('.request-count');if(!ids.size){badge?.remove();continue}if(!badge){badge=document.createElement('small');badge.className='request-count';el.append(badge)}badge.textContent=` (${ids.size})`}
+ if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Apni Diary',{body:fresh.length===1?'You have a new friend request.':`You have ${fresh.length} new friend requests.`})}catch{toast('New friend request received.')}}
+ }catch(e){console.warn('Could not check friend requests',e.message)}finally{requestAlerts.busy=false}
+}
+$('social-enable-notifications').onclick=async()=>{if(!('Notification' in window)){toast('Browser notifications are not supported on this device.');return}try{const p=await Notification.requestPermission();toast(p==='granted'?'Notifications enabled while the app is open.':p==='denied'?'Notifications blocked in browser settings.':'Notification permission not granted.')}catch{toast('Notifications are not supported in this browser.')}};
+setInterval(refreshRequestAlerts,12000);
+
 async function socialRpc(name,args){const {data,error:err}=await supabase.rpc(name,args);if(err)throw err;return data}
 function safeButton(label,handler){const b=document.createElement('button');b.type='button';b.className='quiet-button';b.textContent=label;b.onclick=()=>Promise.resolve().then(handler).catch(e=>socialError(e.message));return b}
 async function socialGet(table,query){const {data,error:err}=await query(supabase.from(table));if(err)throw err;return data||[]}
