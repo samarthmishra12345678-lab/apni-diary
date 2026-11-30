@@ -9,6 +9,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await db.exec(fs.readFileSync('supabase/social_media.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/social_reactions_reply.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/social_read_receipts.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/social_chat_mute.sql','utf8'));
  const users=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc'];
  for(const id of users)await db.query('insert into auth.users(id) values($1)',[id]);
  await db.exec('set role authenticated');
@@ -29,6 +30,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await who(users[2]);await assert.rejects(rpc('select social_mark_read($1,$2)',[users[0],[m]]));
  await who(users[1]);await rpc('select social_mark_read($1,$2)',[users[0],[m]]);assert((await rpc('select read_at from social_messages where id=$1',[m])).rows[0].read_at);
  await who(users[0]);assert((await rpc('select read_at from social_messages where id=$1',[m])).rows[0].read_at);
+ await rpc('select social_set_chat_mute($1,true)',[users[1]]);assert.equal((await rpc('select * from social_chat_mutes')).rows.length,1);await who(users[1]);assert.equal((await rpc('select * from social_chat_mutes')).rows.length,0);await who(users[2]);await assert.rejects(rpc('select social_set_chat_mute($1,true)',[users[0]]));await who(users[0]);await rpc('select social_set_chat_mute($1,false)',[users[1]]);assert.equal((await rpc('select * from social_chat_mutes')).rows.length,0);
  await rpc("select social_react($1,'👍')",[m]); await who(users[1]);await rpc("select social_react($1,'❤️')",[m]);
  const reply=(await rpc("select social_send_reply($1,'reply',$2) as id",[users[0],m])).rows[0].id;
  assert.equal((await rpc('select reply_to from social_messages where id=$1',[reply])).rows[0].reply_to,m);
