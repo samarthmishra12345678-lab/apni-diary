@@ -19,3 +19,16 @@
 .gallery-item{display:inline-flex;vertical-align:top;flex-direction:column;gap:4px;margin:6px;padding:8px;background:#fffaf7;border-radius:12px}.gallery-item .chat-media{max-width:180px;max-height:180px}.gallery-item small{color:#9a9189}
 
 .unread-count{color:var(--accent);font-weight:700}
+
+/* A gentle, one-shot entrance after unlocking; the existing palette and layout stay unchanged. */
+@media (prefers-reduced-motion: no-preference){
+ @keyframes diary-welcome-rise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+ #app-view:not(.hidden) .greeting{animation:diary-welcome-rise .8s ease-out both}
+ #app-view:not(.hidden) .notice{animation:diary-welcome-rise .8s ease-out .1s both}
+ #app-view:not(.hidden) .page-content>.hero{animation:diary-welcome-rise .8s ease-out .2s both}
+ #app-view:not(.hidden) .stats{animation:diary-welcome-rise .8s ease-out .3s both}
+ #app-view:not(.hidden) .memories-section{animation:diary-welcome-rise .8s ease-out .4s both}
+ #app-view :is(.primary,.secondary,.hero-button,.quiet-button){transition:transform .25s ease}
+ #app-view :is(.primary,.secondary,.hero-button,.quiet-button):active:not(:disabled){transform:scale(.98)}
+ @media (hover:hover){#app-view :is(.primary,.secondary,.hero-button,.quiet-button):hover:not(:disabled){transform:scale(1.03)}}
+}
