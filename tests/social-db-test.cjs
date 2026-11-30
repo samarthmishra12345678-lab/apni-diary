@@ -36,6 +36,10 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  assert.equal((await rpc('select reply_to from social_messages where id=$1',[reply])).rows[0].reply_to,m);
  await who(users[2]);assert.equal((await rpc('select * from social_reactions')).rows.length,0);await assert.rejects(rpc("select social_react($1,'👍')",[m]));
  await who(users[0]);assert.equal((await rpc('select * from social_reactions where message_id=$1',[m])).rows.length,2);await rpc('select social_react($1,null)',[m]);
+ // Exercise stable keyset pages with more than 100 messages.
+ await who(users[0]);for(let i=0;i<205;i++)await rpc("select social_send_message($1,'history')",[users[1]]);
+ let cursor=null,all=[];for(;;){const page=(await rpc(`select id,created_at from social_messages where ((sender=$1 and receiver=$2) or (sender=$2 and receiver=$1)) and ($3::timestamptz is null or (created_at,id)<($3::timestamptz,$4::uuid)) order by created_at desc,id desc limit 100`,[users[0],users[1],cursor?.created_at||null,cursor?.id||null])).rows;all.push(...page);if(page.length<100)break;cursor=page[page.length-1]}assert.equal(all.length,208);assert.equal(new Set(all.map(x=>x.id)).size,208);
+ await who(users[1]);let unread=(await rpc('select unread from social_unread_counts()')).rows[0];assert.equal(Number(unread.unread),206);const ids=all.filter(x=>true).slice(0,100).map(x=>x.id);await rpc('select social_mark_read($1,$2)',[users[0],ids]);assert(Number((await rpc('select unread from social_unread_counts()')).rows[0].unread)>0);await who(users[0]);
  const g=(await rpc('select social_start_game($1) as id',[users[1]])).rows[0].id;
  await rpc('select social_game_move($1,0)',[g]);
  await assert.rejects(rpc('select social_game_move($1,1)',[g]));
