@@ -8,6 +8,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await db.exec(`create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(bucket_id text,name text,metadata jsonb); create function storage.foldername(text) returns text[] language sql immutable as $$select (string_to_array($1,'/'))[1:array_length(string_to_array($1,'/'),1)-1]$$; alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated; grant execute on function storage.foldername(text) to authenticated;`);
  await db.exec(fs.readFileSync('supabase/social_media.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/social_reactions_reply.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/social_read_receipts.sql','utf8'));
  const users=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc'];
  for(const id of users)await db.query('insert into auth.users(id) values($1)',[id]);
  await db.exec('set role authenticated');
@@ -23,6 +24,11 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await who(users[1]);await rpc('select social_accept_friend($1)',[users[0]]);
  await who(users[0]);const m=(await rpc("select social_send_message($1,'hello') as id",[users[1]])).rows[0].id;
  const path=users[0]+'/test-image';await rpc("insert into storage.objects(bucket_id,name,metadata) values('chat-media',$1,'{\"mimetype\":\"image/png\"}')",[path]);await rpc("select social_send_media($1,$2,'image')",[users[1],path]);await who(users[2]);assert.equal((await rpc("select * from storage.objects where name=$1",[path])).rows.length,0);await assert.rejects(rpc("select social_send_media($1,$2,'image')",[users[0],path]));await who(users[1]);assert.equal((await rpc("select * from storage.objects where name=$1",[path])).rows.length,1);await who(users[0]);
+ assert.equal(Number((await rpc('select unread from social_unread_counts()')).rows[0]?.unread||0),0);
+ await who(users[1]);assert.equal(Number((await rpc('select unread from social_unread_counts()')).rows[0].unread),2);
+ await who(users[2]);await assert.rejects(rpc('select social_mark_read($1,$2)',[users[0],[m]]));
+ await who(users[1]);await rpc('select social_mark_read($1,$2)',[users[0],[m]]);assert((await rpc('select read_at from social_messages where id=$1',[m])).rows[0].read_at);
+ await who(users[0]);assert((await rpc('select read_at from social_messages where id=$1',[m])).rows[0].read_at);
  await rpc("select social_react($1,'👍')",[m]); await who(users[1]);await rpc("select social_react($1,'❤️')",[m]);
  const reply=(await rpc("select social_send_reply($1,'reply',$2) as id",[users[0],m])).rows[0].id;
  assert.equal((await rpc('select reply_to from social_messages where id=$1',[reply])).rows[0].reply_to,m);
