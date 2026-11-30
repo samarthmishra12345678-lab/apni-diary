@@ -32,3 +32,31 @@
  #app-view :is(.primary,.secondary,.hero-button,.quiet-button):active:not(:disabled){transform:scale(.98)}
  @media (hover:hover){#app-view :is(.primary,.secondary,.hero-button,.quiet-button):hover:not(:disabled){transform:scale(1.03)}}
 }
+
+/* Night-garden diary: visuals are scoped to the unlocked view; forms and chat remain separate. */
+@font-face{font-family:'Diary Instrument Serif';src:url('/velorah/instrument-serif-latin.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+#app-view{position:relative;isolation:isolate;color:#f4f0e7;background:#052c3e}
+#app-view .diary-film{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#app-view .diary-film :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+#app-view .diary-film img{z-index:0}#app-view .diary-film video{z-index:1}
+#app-view :is(.sidebar,.topbar,.mobile-nav){background:rgba(5,30,44,.9);border-color:rgba(199,212,216,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#app-view :is(.app-brand,.greeting h1,.hero h2,.section-head h2,.entry-card h3,.empty h3,.side-quote p,.stat strong){font-family:'Diary Instrument Serif',Georgia,serif;font-weight:400}
+#app-view :is(.app-brand,.greeting h1,.hero h2,.section-head h2,.entry-card h3,.empty h3,.stat strong,.user-chip strong,.topbar strong){color:#f4f0e7}
+#app-view :is(.workspace-label,.nav-item,.nav-item span,.user-chip small,.crumb,.crumb-arrow,.greeting .muted,.eyebrow,.hero p,.stat div:nth-child(2)>span,.stat strong small,.stat i,.entry-card p,.entry-card .card-date,.filter-row>span,.diary-search,.empty p,footer){color:#c7d4d8}
+#app-view :is(.brand-mark,.brand-dot,.greeting h1 span,.section-head h2 span,.hero h2 span){color:#d6e3e3}
+#app-view .nav-item.active{background:rgba(199,212,216,.15);color:#f4f0e7}#app-view .nav-item.active span{color:#f4f0e7}
+#app-view .side-quote{background:rgba(199,212,216,.09);color:#c7d4d8}#app-view .side-quote>span{color:#c7d4d8}#app-view .user-chip{border-color:rgba(199,212,216,.2)}
+#app-view .avatar{background:#bfd1d8;color:#052c3e}#app-view .privacy-pill{background:rgba(199,212,216,.12);color:#c7d4d8}
+#app-view .notice{background:rgba(5,30,44,.88);border-color:rgba(199,212,216,.25);color:#d9e3e6}#app-view .notice :is(span,b){color:#f4f0e7}
+#app-view .hero{background:rgba(5,30,44,.55);border:1px solid rgba(199,212,216,.25);border-radius:18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}#app-view .hero-shade{display:none}#app-view .hero-tag{background:rgba(8,39,53,.42);border-color:rgba(199,212,216,.3);color:#f4f0e7}
+#app-view :is(.stat,.entry-card,.empty){background:rgba(5,30,44,.88);border-color:rgba(199,212,216,.23);color:#f4f0e7;border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#app-view .entry-card:hover{border-color:#c7d4d8}#app-view .entry-card .card-head{color:#c7d4d8}#app-view :is(.stat-icon,.stat-icon.rose,.stat-icon.sage,.stat-icon.cream,.empty-icon){background:rgba(199,212,216,.13);color:#f4f0e7}
+#app-view :is(.primary,.secondary,.hero-button,.quiet-button){background:rgba(8,39,53,.62);border:1px solid rgba(199,212,216,.4);border-radius:999px;color:#f4f0e7;box-shadow:inset 0 1px 1px rgba(255,255,255,.1);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#app-view .filter-row{border-color:rgba(199,212,216,.25)}#app-view .filter{color:#c7d4d8}#app-view .filter.active{background:rgba(199,212,216,.2);color:#f4f0e7}
+#app-view .diary-search input{background:rgba(5,30,44,.9);border-color:rgba(199,212,216,.35);color:#f4f0e7}#app-view .diary-search input::placeholder{color:#c7d4d8}
+#app-view :is(.mobile-item,.mobile-item.active){color:#f4f0e7}#app-view .mobile-add{background:#416779;border-color:#052c3e;color:#f4f0e7}
+#app-view .diary-film-controls{text-align:right;margin-top:26px}#app-view #diary-film-toggle{font:11px ui-sans-serif,system-ui,sans-serif;color:#f4f0e7;background:rgba(5,30,44,.9);border:1px solid rgba(199,212,216,.4);padding:8px 13px;border-radius:999px}
+@media(prefers-reduced-motion:reduce){#app-view .diary-film video{display:none}}
+#app-view .icon-button{background:rgba(8,39,53,.65);border:1px solid rgba(199,212,216,.35);color:#f4f0e7}
+#app-view .memories-section{background:rgba(5,30,44,.84);border:1px solid rgba(199,212,216,.2);border-radius:18px;padding:24px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+@media(max-width:600px){#app-view .memories-section{padding:18px}}
