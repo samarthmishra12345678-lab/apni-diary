@@ -10,6 +10,7 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await db.exec(fs.readFileSync('supabase/social_reactions_reply.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/social_read_receipts.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/social_chat_mute.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/social_voice_presence.sql','utf8'));
  const users=['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','cccccccc-cccc-4ccc-8ccc-cccccccccccc'];
  for(const id of users)await db.query('insert into auth.users(id) values($1)',[id]);
  await db.exec('set role authenticated');
@@ -23,6 +24,8 @@ const {PGlite}=require('@electric-sql/pglite'); const fs=require('fs'); const as
  await who(users[2]);await assert.rejects(rpc('select social_cancel_request($1)',[users[1]]));
  await who(users[0]);await rpc('select social_cancel_request($1)',[users[1]]);assert.equal((await rpc('select * from social_requests')).rows.length,0);await rpc('select social_request_friend($1)',[users[1]]);
  await who(users[1]);await rpc('select social_accept_friend($1)',[users[0]]);
+ await who(users[0]);await rpc('select social_presence_ping($1)',[users[1]]);await who(users[1]);let status=(await rpc('select * from social_presence_get($1)',[users[0]])).rows[0];assert.equal(status.online,true);assert.equal(status.typing,true);await who(users[2]);await assert.rejects(rpc('select social_presence_get($1)',[users[0]]));await assert.rejects(rpc('select social_presence_ping($1)',[users[0]]));await who(users[0]);await rpc('select social_presence_ping(null)');await who(users[1]);assert.equal((await rpc('select * from social_presence_get($1)',[users[0]])).rows[0].typing,false);
+ await who(users[0]);const audioPath=users[0]+'/voice-test';await rpc("insert into storage.objects(bucket_id,name,metadata) values('chat-media',$1,'{\"mimetype\":\"audio/webm\"}')",[audioPath]);let voiceId=(await rpc("select social_send_media($1,$2,'audio') as id",[users[1],audioPath])).rows[0].id;await who(users[2]);assert.equal((await rpc('select * from social_messages where id=$1',[voiceId])).rows.length,0);await who(users[1]);assert.equal((await rpc('select media_type from social_messages where id=$1',[voiceId])).rows[0].media_type,'audio');await who(users[0]);await rpc('select social_delete_message($1)',[voiceId]);
  await who(users[0]);const m=(await rpc("select social_send_message($1,'hello') as id",[users[1]])).rows[0].id;
  const path=users[0]+'/test-image';await rpc("insert into storage.objects(bucket_id,name,metadata) values('chat-media',$1,'{\"mimetype\":\"image/png\"}')",[path]);await rpc("select social_send_media($1,$2,'image')",[users[1],path]);await who(users[2]);assert.equal((await rpc("select * from storage.objects where name=$1",[path])).rows.length,0);await assert.rejects(rpc("select social_send_media($1,$2,'image')",[users[0],path]));await who(users[1]);assert.equal((await rpc("select * from storage.objects where name=$1",[path])).rows.length,1);await who(users[0]);
  assert.equal(Number((await rpc('select unread from social_unread_counts()')).rows[0]?.unread||0),0);
